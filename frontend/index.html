@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContractMesh — Cross-Layer Contract Graph, Patch Compiler & ML Risk Engine</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">CM</div>
+      <div>
+        <h1>ContractMesh <span class="ver-tag">v2</span></h1>
+        <p class="subtitle">Real Code Parser &bull; Cross-Layer Contract Graph &bull; Live SQLite Dry-Run &bull; Multi-Model ML Risk</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="select-wrap">
+        <span>Active App</span>
+        <select id="app-select" aria-label="Select application"></select>
+      </label>
+      <div id="snapshot-pill" class="pill pill-version">Snapshot v1</div>
+      <button id="btn-try-demo" class="btn btn-primary">Guided Demo Tour</button>
+      <button id="btn-reset-demo" class="btn btn-ghost">Reset Demo DB</button>
+    </div>
+  </header>
+
+  <section id="demo-banner" class="demo-banner hidden" role="status">
+    <div>
+      <strong>Guided Demo Active:</strong>
+      <span id="demo-banner-text">
+        Inspect the parsed DB &rarr; API &rarr; UI graph below, switch to Tab 2 to run a Live SQLite Dry-Run on the unsafe NOT NULL plan, or test live static code parsing in Tab 3.
+      </span>
+    </div>
+    <button id="btn-close-banner" class="btn-icon" aria-label="Dismiss banner">&times;</button>
+  </section>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="graph" role="tab" aria-selected="true">1. Contract Graph Explorer</button>
+    <button class="tab" data-tab="plans" role="tab" aria-selected="false">2. Change Plans, Diffs &amp; Dry-Run</button>
+    <button class="tab" data-tab="ingest" role="tab" aria-selected="false">3. Ingest Real Code</button>
+    <button class="tab" data-tab="ml" role="tab" aria-selected="false">4. ML Benchmark &amp; What-If</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: CONTRACT GRAPH EXPLORER -->
+    <section id="tab-graph" class="tab-panel active">
+      <div class="kpi-row" id="app-kpis"></div>
+
+      <div class="grid-two-asymmetric">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Parsed Full-Stack Dependency Graph</h2>
+              <p class="muted">Auto-extracted from real <span class="mono">schema.sql</span>, <span class="mono">api.py</span>, and <span class="mono">frontend.ts</span>. Click any node to inspect.</p>
+            </div>
+            <label class="select-wrap compact">
+              <span>Overlay Plan</span>
+              <select id="graph-plan-overlay"></select>
+            </label>
+          </div>
+          <div class="graph-wrap">
+            <svg id="contract-svg" viewBox="0 0 920 460" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+          <div class="legend">
+            <span><i class="dot dot-db"></i> Database Agent (SQL)</span>
+            <span><i class="dot dot-api"></i> Backend Agent (FastAPI)</span>
+            <span><i class="dot dot-ui"></i> Frontend Agent (TypeScript)</span>
+            <span><i class="dot dot-blast"></i> Blast Radius + Patch Order (#)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 id="inspector-title">Node Contract Inspector</h2>
+          </div>
+          <div id="node-inspector" class="inspector-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CHANGE PLANS, PATCH DIFFS & LIVE DRY-RUN -->
+    <section id="tab-plans" class="tab-panel">
+      <div class="grid-two-asymmetric">
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Multi-Agent Change Plans</h2>
+                <p class="muted">Pre-execution contract diffs, compiled SQL/Py/TS patches, live SQLite dry-runs &amp; transactional state machine.</p>
+              </div>
+              <button id="btn-toggle-composer" class="btn btn-primary">+ Propose Change</button>
+            </div>
+            <div class="preset-bar">
+              <span class="muted">Quick Presets:</span>
+              <button class="btn btn-ghost btn-sm" id="preset-rename">Rename amount_cents</button>
+              <button class="btn btn-ghost btn-sm" id="preset-notnull">Make tax_id NOT NULL (unsafe)</button>
+            </div>
+            <div id="plans-list" class="plans-list"></div>
+          </div>
+
+          <div id="composer-card" class="card hidden">
+            <div class="card-header">
+              <h2>Propose New Agent Schema Change</h2>
+              <button id="btn-cancel-composer" class="btn btn-ghost">Cancel</button>
+            </div>
+            <form id="plan-form" class="form-grid">
+              <label>
+                <span>Plan Title</span>
+                <input id="f-title" type="text" required minlength="3" placeholder="e.g., Make tax_id NOT NULL with backfill" />
+              </label>
+              <label>
+                <span>Proposing Agent</span>
+                <select id="f-agent">
+                  <option value="database_agent">database_agent</option>
+                  <option value="backend_agent">backend_agent</option>
+                  <option value="frontend_agent">frontend_agent</option>
+                  <option value="planning_agent">planning_agent</option>
+                </select>
+              </label>
+              <label class="full">
+                <span>User Prompt Intent</span>
+                <input id="f-intent" type="text" required minlength="5" placeholder="Describe the user prompt that triggered this edit..." />
+              </label>
+              <label>
+                <span>Target Contract Node</span>
+                <select id="f-node"></select>
+              </label>
+              <label>
+                <span>Operation</span>
+                <select id="f-op">
+                  <option value="add_field">add_field</option>
+                  <option value="remove_field">remove_field</option>
+                  <option value="rename_field">rename_field</option>
+                  <option value="change_type">change_type</option>
+                  <option value="make_required">make_required</option>
+                  <option value="make_optional">make_optional</option>
+                </select>
+              </label>
+              <label>
+                <span>Field Name</span>
+                <input id="f-field" type="text" required placeholder="e.g., tax_id or amount_cents" />
+              </label>
+              <label id="wrap-new-field" class="hidden">
+                <span>New Field Name (rename)</span>
+                <input id="f-new-field" type="text" placeholder="e.g., total_minor_units" />
+              </label>
+              <label id="wrap-new-type">
+                <span>Field Type (add/change_type)</span>
+                <input id="f-new-type" type="text" value="string" />
+              </label>
+              <label>
+                <span>Backfill Default Value (optional)</span>
+                <input id="f-default" type="text" placeholder="e.g., N/A or 0 (prevents NOT NULL dry-run fail)" />
+              </label>
+              <label id="wrap-required" class="checkbox-label">
+                <input id="f-required" type="checkbox" />
+                <span>Mark field as required (NOT NULL)</span>
+              </label>
+              <div class="full form-actions">
+                <button type="submit" class="btn btn-primary">Analyze, Compile Patches &amp; Score</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Plan Analysis, Compiled Diffs &amp; Dry-Run Control</h2>
+          </div>
+          <div id="plan-detail" class="inspector-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INGEST REAL CODE -->
+    <section id="tab-ingest" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Live Multi-Layer Code Parser (<span class="mono">POST /api/apps/ingest</span>)</h2>
+            <p class="muted">Paste or edit real SQL DDL, FastAPI/Pydantic Python, and TypeScript code. ContractMesh extracts tables, FKs, routes, components, and contract edges deterministically.</p>
+          </div>
+          <button id="btn-ingest-submit" class="btn btn-primary">Parse &amp; Register App</button>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:14px">
+          <label>
+            <span>Application Name</span>
+            <input id="ing-name" type="text" value="TaskPulse Mini-SaaS" />
+          </label>
+          <label>
+            <span>Description</span>
+            <input id="ing-desc" type="text" value="Real-time project task tracker parsed from SQL + FastAPI + TypeScript." />
+          </label>
+        </div>
+
+        <div class="code-panes">
+          <label>
+            <span>1. Database Layer (<span class="mono">schema.sql</span>)</span>
+            <textarea id="ing-sql" rows="13" spellcheck="false"></textarea>
+          </label>
+          <label>
+            <span>2. Backend API Layer (<span class="mono">api.py</span>)</span>
+            <textarea id="ing-py" rows="13" spellcheck="false"></textarea>
+          </label>
+          <label>
+            <span>3. Frontend Layer (<span class="mono">frontend.ts</span>)</span>
+            <textarea id="ing-ts" rows="13" spellcheck="false"></textarea>
+          </label>
+        </div>
+        <div id="ingest-result" class="sim-result hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ML BENCHMARK & WHAT-IF -->
+    <section id="tab-ml" class="tab-panel">
+      <div class="kpi-row" id="ml-kpis"></div>
+
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>3-Model 5-Fold Stratified CV Benchmark</h2>
+              <p class="muted">Compares Heuristic Baseline, L2 Logistic Regression, and NumPy GBDT Ensemble on 14 structural graph features.</p>
+            </div>
+            <button id="btn-retrain-ml" class="btn btn-primary">Retrain on Feedback</button>
+          </div>
+          <div id="ml-comparison-table"></div>
+          <h3 class="section-sub">Top Feature Drivers (Linear Weight &amp; GBDT Gain)</h3>
+          <div id="ml-feature-bars" class="feature-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Interactive What-If Regression Simulator</h2>
+              <p class="muted">Adjust structural graph &amp; migration risk signals to test live multi-model scoring.</p>
+            </div>
+          </div>
+          <form id="ml-sim-form" class="form-grid">
+            <label><span>Blast Radius Nodes</span><input id="sim-blast" type="number" min="0" max="100" value="6" /></label>
+            <label><span>Breaking Violations</span><input id="sim-breaking" type="number" min="0" max="50" value="2" /></label>
+            <label><span>Cross-Layer Span (0-2)</span><input id="sim-hops" type="number" min="0" max="3" value="2" /></label>
+            <label><span>Max Consumer Fan-In</span><input id="sim-fanin" type="number" min="0" max="50" value="3" /></label>
+            <label><span>Field Removals/Renames</span><input id="sim-rem" type="number" min="0" max="50" value="1" /></label>
+            <label><span>Nullable &rarr; NOT NULL</span><input id="sim-notnull" type="number" min="0" max="20" value="1" /></label>
+            <label><span>FK Fan-In</span><input id="sim-fk" type="number" min="0" max="20" value="1" /></label>
+            <label><span>Historical Failure Rate</span><input id="sim-fail" type="number" step="0.01" min="0" max="1" value="0.14" /></label>
+            <label class="checkbox-label"><input id="sim-db" type="checkbox" checked /><span>Touches Database</span></label>
+            <label class="checkbox-label"><input id="sim-ui" type="checkbox" checked /><span>Touches Frontend</span></label>
+            <div class="full form-actions">
+              <button type="submit" class="btn btn-primary">Run Multi-Model Prediction</button>
+            </div>
+          </form>
+          <div id="ml-sim-result" class="sim-result"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
